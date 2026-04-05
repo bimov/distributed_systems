@@ -5,7 +5,9 @@ import httpx
 
 class ResultsObserver(abc.ABC):
     @abc.abstractmethod
-    def observe(self, data: bytes) -> None: ...
+    def observe(self, data: bytes) -> None:
+        """Регистрирует успешно полученные данные."""
+        ...
 
 
 async def do_reliable_request(url: str, observer: ResultsObserver) -> None:
@@ -19,12 +21,17 @@ async def do_reliable_request(url: str, observer: ResultsObserver) -> None:
     Все успешно полученные результаты должны регистрироваться с помощью обсёрвера.
     """
 
-    async with httpx.AsyncClient() as client:
-        # YOUR CODE GOES HERE
-        response = await client.get(url)
-        response.raise_for_status()
-        data = response.read()
+    async with httpx.AsyncClient(timeout=None) as client:
+        while True:
+            try:
+                response = await client.get(url)
+                response.raise_for_status()
+            except httpx.RequestError:
+                continue
+            except httpx.HTTPStatusError as error:
+                if error.response.status_code >= 500:
+                    continue
+                raise
 
-        observer.observe(data)
-        return
-        #####################
+            observer.observe(response.content)
+            return
