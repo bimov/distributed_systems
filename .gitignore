@@ -1,0 +1,4 @@
+.idea/
+homework/__pycache__/
+homework/tasks/__pycache__/
+homework/tests/__pycache__/

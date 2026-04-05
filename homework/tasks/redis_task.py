@@ -3,12 +3,15 @@ import redis.asyncio as aredis
 
 class UsersByTitleStorage:
     def __init__(self):
+        """Инициализирует хранилище пользователей по заголовку."""
         self._client = aredis.StrictRedis()
 
     async def connect(self) -> None:
-        pass
+        """Проверяет доступность Redis."""
+        await self._client.ping()
 
     async def disconnect(self) -> None:
+        """Закрывает подключение к Redis."""
         await self._client.aclose()
 
     async def save_item(self, user_id: int, title: str) -> None:
@@ -17,11 +20,12 @@ class UsersByTitleStorage:
         можно было за один запрос получить список уникальных пользователей,
         имеющих объявления с заданным заголовком.
         """
-        # YOUR CODE GOES HERE
+        await self._client.sadd(title, user_id)
 
     async def find_users_by_title(self, title: str) -> list[int]:
         """
         Напишите код для поиска уникальных user_id, имеющих хотя бы одно объявление
         с заданным title.
         """
-        # YOUR CODE GOES HERE
+        user_ids = await self._client.smembers(title)
+        return [int(user_id) for user_id in user_ids]
